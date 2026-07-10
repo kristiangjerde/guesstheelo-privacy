@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>På kryss og tvers – norsk ordjakt</title>
+<style>
+  :root {
+    --paper: #faf7f0;
+    --ink: #1a1a1a;
+    --accent: #1d4ed8;
+    --muted: #6b6b6b;
+    --grid-line: #d8d2c4;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: Georgia, "Times New Roman", serif;
+    background: var(--paper);
+    color: var(--ink);
+    display: flex;
+    justify-content: center;
+    padding: 1.5rem 1rem 3rem;
+  }
+  .page { max-width: 1000px; width: 100%; }
+
+  header { border-bottom: 3px double var(--ink); margin-bottom: 0.75rem; padding-bottom: 0.5rem; }
+  h1 {
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    margin: 0;
+    color: var(--accent);
+    letter-spacing: 0.02em;
+  }
+  .byline { font-style: italic; color: var(--muted); margin: 0.15rem 0 0; font-size: 0.95rem; }
+  .instructions { font-size: 0.95rem; margin: 0.75rem 0 1rem; }
+  .instructions .dot { color: #c0392b; }
+
+  .layout { display: flex; gap: 1.5rem; flex-wrap: wrap; align-items: flex-start; }
+
+  .board-wrap { position: relative; flex: 1 1 420px; max-width: 640px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .board {
+    display: grid;
+    width: 100%;
+    background: #fff;
+    border: 2px solid var(--ink);
+  }
+  .cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 1;
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-weight: 600;
+    font-size: clamp(0.7rem, 2.6vw, 1.25rem);
+    border-right: 1px solid var(--grid-line);
+    border-bottom: 1px solid var(--grid-line);
+    position: relative;
+    z-index: 2;
+    cursor: pointer;
+  }
+  svg.marks {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    pointer-events: none;
+  }
+  svg.marks line {
+    stroke-linecap: round;
+    fill: none;
+    opacity: 0.45;
+  }
+  svg.marks line.live { opacity: 0.35; }
+
+  .side { flex: 1 1 260px; min-width: 240px; }
+  .side h2 {
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    border-bottom: 1px solid var(--ink);
+    padding-bottom: 0.25rem;
+    margin: 0 0 0.5rem;
+  }
+  ol.words {
+    columns: 2;
+    column-gap: 1.5rem;
+    margin: 0;
+    padding-left: 1.4rem;
+    font-size: 0.98rem;
+    line-height: 1.75;
+  }
+  ol.words li { break-inside: avoid; transition: color 0.3s; }
+  ol.words li.found { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--muted); }
+  ol.words li.found::after { content: " ✓"; text-decoration: none; }
+
+  .status { margin-top: 1rem; font-size: 0.95rem; color: var(--muted); }
+  .status strong { color: var(--ink); }
+
+  .controls { margin-top: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  button {
+    font-family: inherit;
+    font-size: 0.9rem;
+    padding: 0.45rem 0.9rem;
+    border: 1.5px solid var(--ink);
+    background: #fff;
+    cursor: pointer;
+    border-radius: 4px;
+  }
+  button:hover { background: var(--ink); color: #fff; }
+
+  .banner {
+    display: none;
+    margin-top: 1rem;
+    padding: 0.75rem 1rem;
+    border: 2px solid var(--accent);
+    background: #eef3ff;
+    color: var(--accent);
+    font-weight: bold;
+    border-radius: 6px;
+  }
+  .banner.show { display: block; animation: pop 0.4s ease; }
+  @keyframes pop { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>På kryss og tvers</h1>
+    <p class="byline">Kryssmaster Claude · Ordjakt med norske ord</p>
+  </header>
+
+  <p class="instructions">
+    <span class="dot">●</span> Kan du finne alle ordene som er listet opp under diagrammet?
+    Ordene kan stå <strong>vannrett</strong>, <strong>loddrett</strong> eller <strong>diagonalt</strong>,
+    og kan ofte stå skrevet <strong>baklengs</strong>. Klikk og dra over bokstavene for å markere et ord.
+  </p>
+
+  <div class="layout">
+    <div class="board-wrap" id="boardWrap">
+      <div class="board" id="board"></div>
+      <svg class="marks" id="marks"></svg>
+    </div>
+
+    <aside class="side">
+      <h2>Ordliste</h2>
+      <ol class="words" id="wordList"></ol>
+      <p class="status">Funnet: <strong id="foundCount">0</strong> av <strong id="totalCount">0</strong></p>
+      <div class="controls">
+        <button id="newGame">Nytt brett</button>
+        <button id="hint">Hint</button>
+      </div>
+      <div class="banner" id="banner">🎉 Gratulerer – du fant alle ordene!</div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var WORDS = [
+    "BENJAMIN", "DEFILERE", "FUGLEHUND", "GODMAT", "GRISEKJØRING",
+    "HALVMIL", "HJEMLOV", "HYTTEKJØKKEN", "KAPITALSTYRING", "MESKING",
+    "PADDEFLAT", "PLATESKIFTER", "RETUSJERING", "ROMPRIS", "SOMMERMARKED",
+    "STOPPORDRE", "VOGNPARK", "ØYEAVDELING"
+  ];
+
+  var SIZE = 15;
+  // Alle åtte retninger: vannrett, loddrett og diagonalt – begge veier.
+  var DIRS = [
+    [0, 1], [0, -1], [1, 0], [-1, 0],
+    [1, 1], [1, -1], [-1, 1], [-1, -1]
+  ];
+  var FILLER = "ABDEFGHIJKLMNOPRSTUVYÆØÅ";
+  var COLORS = [
+    "#1d4ed8", "#c0392b", "#1e8449", "#8e44ad", "#d35400",
+    "#16748f", "#b7950b", "#884ea0", "#2e6f40", "#a93226",
+    "#2874a6", "#7d6608", "#6c3483", "#148f77", "#ba4a00",
+    "#283593", "#7b241c", "#1b5e20"
+  ];
+
+  var grid, placements, foundWords, hintsUsed;
+
+  function rnd(n) { return Math.floor(Math.random() * n); }
+
+  function tryBuildGrid() {
+    var g = [];
+    for (var r = 0; r < SIZE; r++) {
+      g.push(new Array(SIZE).fill(null));
+    }
+    var placed = [];
+    var words = WORDS.slice().sort(function (a, b) { return b.length - a.length; });
+
+    for (var w = 0; w < words.length; w++) {
+      var word = words[w];
+      var spot = findSpot(g, word);
+      if (!spot) return null;
+      for (var i = 0; i < word.length; i++) {
+        g[spot.r + spot.dr * i][spot.c + spot.dc * i] = word[i];
+      }
+      placed.push({ word: word, r: spot.r, c: spot.c, dr: spot.dr, dc: spot.dc });
+    }
+    return { grid: g, placements: placed };
+  }
+
+  function findSpot(g, word) {
+    var best = null, bestScore = -1;
+    // Prøv mange tilfeldige plasseringer og velg den med flest overlappinger.
+    for (var t = 0; t < 400; t++) {
+      var dir = DIRS[rnd(DIRS.length)];
+      var r = rnd(SIZE), c = rnd(SIZE);
+      var endR = r + dir[0] * (word.length - 1);
+      var endC = c + dir[1] * (word.length - 1);
+      if (endR < 0 || endR >= SIZE || endC < 0 || endC >= SIZE) continue;
+      var score = 0, ok = true;
+      for (var i = 0; i < word.length; i++) {
+        var ch = g[r + dir[0] * i][c + dir[1] * i];
+        if (ch === null) continue;
+        if (ch === word[i]) { score++; } else { ok = false; break; }
+      }
+      if (!ok) continue;
+      if (score > bestScore) { bestScore = score; best = { r: r, c: c, dr: dir[0], dc: dir[1] }; }
+    }
+    return best;
+  }
+
+  function buildGrid() {
+    for (var attempt = 0; attempt < 60; attempt++) {
+      var result = tryBuildGrid();
+      if (result) {
+        grid = result.grid;
+        placements = result.placements;
+        for (var r = 0; r < SIZE; r++) {
+          for (var c = 0; c < SIZE; c++) {
+            if (grid[r][c] === null) grid[r][c] = FILLER[rnd(FILLER.length)];
+          }
+        }
+        return;
+      }
+    }
+    throw new Error("Klarte ikke å bygge brettet");
+  }
+
+  // ---------- DOM ----------
+  var boardEl = document.getElementById("board");
+  var wrapEl = document.getElementById("boardWrap");
+  var marksEl = document.getElementById("marks");
+  var listEl = document.getElementById("wordList");
+  var bannerEl = document.getElementById("banner");
+  var foundCountEl = document.getElementById("foundCount");
+  var totalCountEl = document.getElementById("totalCount");
+
+  function render() {
+    boardEl.style.gridTemplateColumns = "repeat(" + SIZE + ", 1fr)";
+    boardEl.innerHTML = "";
+    for (var r = 0; r < SIZE; r++) {
+      for (var c = 0; c < SIZE; c++) {
+        var cell = document.createElement("div");
+        cell.className = "cell";
+        cell.textContent = grid[r][c];
+        cell.dataset.r = r;
+        cell.dataset.c = c;
+        boardEl.appendChild(cell);
+      }
+    }
+    listEl.innerHTML = "";
+    WORDS.slice().sort().forEach(function (w) {
+      var li = document.createElement("li");
+      li.textContent = w;
+      li.dataset.word = w;
+      listEl.appendChild(li);
+    });
+    marksEl.innerHTML = "";
+    totalCountEl.textContent = WORDS.length;
+    foundCountEl.textContent = "0";
+    bannerEl.classList.remove("show");
+  }
+
+  // ---------- Markering (penn-strek over funnede ord) ----------
+  function cellCenter(r, c) {
+    var rect = wrapEl.getBoundingClientRect();
+    var cw = rect.width / SIZE;
+    var ch = boardEl.getBoundingClientRect().height / SIZE;
+    return { x: (c + 0.5) * cw, y: (r + 0.5) * ch };
+  }
+
+  function strokeWidth() {
+    return (wrapEl.getBoundingClientRect().width / SIZE) * 0.72;
+  }
+
+  function drawMark(r1, c1, r2, c2, color, cls) {
+    var a = cellCenter(r1, c1), b = cellCenter(r2, c2);
+    var line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    line.setAttribute("x1", a.x); line.setAttribute("y1", a.y);
+    line.setAttribute("x2", b.x); line.setAttribute("y2", b.y);
+    line.setAttribute("stroke", color);
+    line.setAttribute("stroke-width", strokeWidth());
+    if (cls) line.setAttribute("class", cls);
+    marksEl.appendChild(line);
+    return line;
+  }
+
+  function redrawFound() {
+    marksEl.innerHTML = "";
+    foundWords.forEach(function (f) {
+      drawMark(f.r1, f.c1, f.r2, f.c2, f.color);
+    });
+  }
+
+  // ---------- Interaksjon ----------
+  var dragStart = null, liveLine = null;
+
+  function cellFromEvent(ev) {
+    var el = document.elementFromPoint(ev.clientX, ev.clientY);
+    if (el && el.classList.contains("cell")) {
+      return { r: +el.dataset.r, c: +el.dataset.c };
+    }
+    return null;
+  }
+
+  // Lås gjeldende drag til nærmeste av de åtte retningene.
+  function snapToLine(start, cur) {
+    var dr = cur.r - start.r, dc = cur.c - start.c;
+    if (dr === 0 && dc === 0) return start;
+    var angle = Math.atan2(dr, dc);
+    var step = Math.round(angle / (Math.PI / 4));
+    var dir = [
+      [0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1]
+    ][((step % 8) + 8) % 8];
+    var len = Math.max(Math.abs(dr), Math.abs(dc));
+    var r = start.r + dir[0] * len, c = start.c + dir[1] * len;
+    r = Math.max(0, Math.min(SIZE - 1, r));
+    c = Math.max(0, Math.min(SIZE - 1, c));
+    // Klipp til brettet uten å miste retningen
+    len = Math.min(Math.abs(r - start.r) || len, Math.abs(c - start.c) || len);
+    if (dir[0] !== 0 && dir[1] !== 0) {
+      len = Math.min(Math.abs(r - start.r), Math.abs(c - start.c));
+    } else if (dir[0] !== 0) {
+      len = Math.abs(r - start.r);
+    } else {
+      len = Math.abs(c - start.c);
+    }
+    return { r: start.r + dir[0] * len, c: start.c + dir[1] * len };
+  }
+
+  function wordAlong(r1, c1, r2, c2) {
+    var len = Math.max(Math.abs(r2 - r1), Math.abs(c2 - c1)) + 1;
+    var dr = Math.sign(r2 - r1), dc = Math.sign(c2 - c1);
+    var s = "";
+    for (var i = 0; i < len; i++) s += grid[r1 + dr * i][c1 + dc * i];
+    return s;
+  }
+
+  function onDown(ev) {
+    var cell = cellFromEvent(ev);
+    if (!cell) return;
+    dragStart = cell;
+    wrapEl.setPointerCapture && wrapEl.setPointerCapture(ev.pointerId);
+    updateLive(cell);
+    ev.preventDefault();
+  }
+
+  function onMove(ev) {
+    if (!dragStart) return;
+    var cell = cellFromEvent(ev);
+    if (!cell) return;
+    updateLive(snapToLine(dragStart, cell));
+  }
+
+  function updateLive(end) {
+    if (liveLine) liveLine.remove();
+    liveLine = drawMark(dragStart.r, dragStart.c, end.r, end.c, "#888", "live");
+    liveLine.dataset.endR = end.r;
+    liveLine.dataset.endC = end.c;
+  }
+
+  function onUp() {
+    if (!dragStart || !liveLine) { dragStart = null; return; }
+    var r2 = +liveLine.dataset.endR, c2 = +liveLine.dataset.endC;
+    var r1 = dragStart.r, c1 = dragStart.c;
+    liveLine.remove(); liveLine = null;
+    dragStart = null;
+
+    var forward = wordAlong(r1, c1, r2, c2);
+    var backward = forward.split("").reverse().join("");
+
+    for (var i = 0; i < WORDS.length; i++) {
+      var w = WORDS[i];
+      if (foundWords.some(function (f) { return f.word === w; })) continue;
+      if (forward === w || backward === w) {
+        markFound(w, r1, c1, r2, c2);
+        return;
+      }
+    }
+  }
+
+  function markFound(word, r1, c1, r2, c2) {
+    var color = COLORS[foundWords.length % COLORS.length];
+    foundWords.push({ word: word, r1: r1, c1: c1, r2: r2, c2: c2, color: color });
+    drawMark(r1, c1, r2, c2, color);
+    var li = listEl.querySelector('li[data-word="' + word + '"]');
+    if (li) li.classList.add("found");
+    foundCountEl.textContent = foundWords.length;
+    if (foundWords.length === WORDS.length) bannerEl.classList.add("show");
+  }
+
+  function giveHint() {
+    var remaining = placements.filter(function (p) {
+      return !foundWords.some(function (f) { return f.word === p.word; });
+    });
+    if (!remaining.length) return;
+    var p = remaining[rnd(remaining.length)];
+    var r2 = p.r + p.dr * (p.word.length - 1);
+    var c2 = p.c + p.dc * (p.word.length - 1);
+    hintsUsed++;
+    markFound(p.word, p.r, p.c, r2, c2);
+  }
+
+  function newGame() {
+    foundWords = [];
+    hintsUsed = 0;
+    buildGrid();
+    render();
+  }
+
+  wrapEl.addEventListener("pointerdown", onDown);
+  wrapEl.addEventListener("pointermove", onMove);
+  wrapEl.addEventListener("pointerup", onUp);
+  wrapEl.addEventListener("pointercancel", onUp);
+  window.addEventListener("resize", redrawFound);
+  document.getElementById("newGame").addEventListener("click", newGame);
+  document.getElementById("hint").addEventListener("click", giveHint);
+
+  newGame();
+})();
+</script>
+</body>
+</html>
