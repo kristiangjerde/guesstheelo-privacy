@@ -21,7 +21,7 @@
   </header>
   <main>
     <h1>Privacy Policy</h1>
-    <p class="meta">Guess The Elo · Effective 28 November 2026</p>
+    <p class="meta">Guess The Elo · Effective 5 December 2026</p>
 
     <p>This policy explains what data the Guess The Elo app and website
     (“Guess The Elo”, “we”) collect, why, and the choices you have.</p>
@@ -38,16 +38,18 @@
         scored and saved.</li>
       <li>The rounds you finish (which game you saw, your guess, the real
         rating and the difference, and when you played) and your Daily Guess
-        results.</li>
+        and Daily Eval results.</li>
     </ul>
     <h3>When you create a free account</h3>
     <ul>
       <li>Your sign-in: your email address and/or the identity provided by
-        Google or Apple when you sign in with them. We never receive or store
+        Google or Apple when you sign in with them. Google also sends your
+        name and a link to your profile picture; they are stored with your
+        sign-in but not used or shown in the app. We never receive or store
         a password.</li>
       <li>Your public username, if you choose one.</li>
-      <li>Your rounds, Daily Guess results and statistics, kept across your
-        devices.</li>
+      <li>Your rounds, Daily Guess and Daily Eval results and statistics,
+        kept across your devices.</li>
       <li>If “Save round details” is on (Settings): how long you thought and
         how much of the game you replayed in each round. You can turn this off
         at any time.</li>
@@ -65,6 +67,25 @@
         shown”, stored <strong>without</strong> your account ID, to learn
         whether these screens help or annoy players.</li>
     </ul>
+    <h3>Usage statistics (only if you allow them)</h3>
+    <ul>
+      <li>If you choose “Allow” when the app asks, or turn on “Usage
+        statistics” in Settings, the app sends usage statistics to PostHog:
+        which modes you play and how a round, Daily Guess or Daily Eval went
+        (for example how far off your guess was and your streak), which tabs
+        you open, when you open or close the app, the invitations and Premium
+        screens you see, and whether you shared a result.</li>
+      <li>With each event: a random ID that PostHog creates on your device,
+        your app version, operating system, device model and language, and
+        whether you play as a guest, free or Premium. If you have an account,
+        also your account's random user ID — never your email address or
+        username.</li>
+      <li>Never: your email address, your username, the names of the Lichess
+        players, your IP address (discarded on arrival and not used to look up
+        your location), screen recordings or anything you type.</li>
+      <li>If you choose “No thanks”, nothing is sent to PostHog and no PostHog
+        ID is created.</li>
+    </ul>
     <h3>When you contact us</h3>
     <ul>
       <li>The emails you send and our replies.</li>
@@ -78,7 +99,8 @@
     <h2>3. What we do not collect</h2>
     <p>No location, contacts, photos, advertising IDs, device fingerprints, or
     tracking across other apps and websites. There are no ads in Guess The Elo
-    and we do not sell or rent your data.</p>
+    and we do not sell or rent your data. Usage statistics are only collected
+    if you allow them.</p>
 
     <h2>4. Why we use it</h2>
     <div class="table-wrap">
@@ -91,6 +113,9 @@
         with you (Art. 6(1)(b))</td></tr>
       <tr><td>Anonymous usage counts, preventing abuse and keeping the service
         secure</td><td>Our legitimate interests (Art. 6(1)(f))</td></tr>
+      <tr><td>Usage statistics (PostHog), to see which parts of the game work
+        and where players get stuck</td><td>Your consent (Art. 6(1)(a)); you
+        can withdraw it at any time in Settings → Usage statistics</td></tr>
       <tr><td>Answering support requests</td><td>Our legitimate interests and
         your request (Art. 6(1)(b) and (f))</td></tr>
     </table>
@@ -109,6 +134,7 @@
       <tr><td>Supabase</td><td>Database and sign-in</td><td>EU (Ireland)</td></tr>
       <tr><td>Resend</td><td>Sending sign-in code emails</td><td>EU (Ireland)</td></tr>
       <tr><td>RevenueCat</td><td>Subscription status for Premium</td><td>USA</td></tr>
+      <tr><td>PostHog</td><td>Usage statistics, only if you allow them</td><td>EU (Frankfurt, Germany)</td></tr>
       <tr><td>Google</td><td>Sign in with Google; Google Play billing</td><td>EU / USA</td></tr>
       <tr><td>Apple</td><td>Sign in with Apple; App Store billing</td><td>EU / USA</td></tr>
       <tr><td>GitHub</td><td>Hosting this website</td><td>USA</td></tr>
@@ -125,6 +151,10 @@
         90 days may be removed.</li>
       <li>Subscription status: until your account is deleted. Records of
         purchase events are kept without any link to your account.</li>
+      <li>Usage statistics: up to 1 year, then deleted automatically. When
+        you delete your account, the statistics remain linked only to random
+        IDs that can no longer be tied to you; you can ask us to delete
+        them.</li>
       <li>Support emails: as long as needed to help you, and at most 2 years.</li>
     </ul>
 
@@ -137,6 +167,9 @@
       <li><strong>Delete it:</strong> Profile → Delete account in the app, or
         see <a href="/delete-account/">how to delete your account</a>.</li>
       <li><strong>Limit it:</strong> turn off “Save round details” in Settings.</li>
+      <li><strong>Usage statistics:</strong> turn them on or off at any time
+        in Settings → Usage statistics. Turning them off stops sending at
+        once.</li>
       <li><strong>Object or complain:</strong> email us, or contact the
         Norwegian Data Protection Authority
         (<a href="https://www.datatilsynet.no">Datatilsynet</a>) or the
